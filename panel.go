@@ -68,8 +68,19 @@ func plural(n int, w string) string {
 	return fmt.Sprint(n, " ", w, "s")
 }
 
+// assetVersion changes when the script or the styles do, so that no browser shows a new page with an old script.
+func assetVersion() string {
+	h := sha256.New()
+	for _, f := range []string{"web/app.js", "web/style.css"} {
+		b, _ := webFiles.ReadFile(f)
+		_, _ = h.Write(b)
+	}
+	return hex.EncodeToString(h.Sum(nil))[:8]
+}
+
 func newPanel(a *App) *Panel {
-	f := template.FuncMap{"ago": ago, "plural": plural, "show": showName, "stop": func(s string) string { return strings.TrimRight(s, ".") + "." }, "cap": func(s string) string {
+	version := assetVersion()
+	f := template.FuncMap{"version": func() string { return version }, "ago": ago, "plural": plural, "show": showName, "stop": func(s string) string { return strings.TrimRight(s, ".") + "." }, "cap": func(s string) string {
 		if s == "" {
 			return s
 		}
@@ -171,6 +182,9 @@ func (p *Panel) handler() http.Handler {
 	in.HandleFunc("GET /requests/{id}", p.request)
 	in.HandleFunc("POST /requests/{id}/notify", p.notifyNow)
 	in.HandleFunc("POST /requests/{id}/tell", p.alsoTell)
+	in.HandleFunc("GET /movies", p.movies)
+	in.HandleFunc("GET /movies/{id}", p.movie)
+	in.HandleFunc("POST /movies/{id}", p.tellMovie)
 	in.HandleFunc("POST /setup/qbittorrent", p.saveQBit)
 	in.HandleFunc("POST /setup/deleting", p.saveDeleting)
 	in.HandleFunc("GET /votes", p.votes)

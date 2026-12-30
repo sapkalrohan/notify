@@ -285,23 +285,47 @@ func (a *App) askable(ctx context.Context, v Vote) (out []Person, err error) {
 		}
 	}
 	for _, p := range all {
-		nums := p.ActiveNumbers()
 		if has[p.ID] || !canReach(p) {
 			continue
 		}
-		for _, n := range nums {
-			if !asked[n.ID] {
-				x := p
-				x.Numbers = []Number{n}
-				out = append(out, x)
+		for _, x := range perNumber(p) {
+			if len(x.Numbers) == 0 && has[-p.ID] || len(x.Numbers) > 0 && asked[x.Numbers[0].ID] {
+				continue
 			}
-		}
-		if len(nums) == 0 && !has[-p.ID] {
-			p.Numbers = nil
-			out = append(out, p)
+			out = append(out, x)
 		}
 	}
 	return out, nil
+}
+
+// perNumber gives one line for each number of a person that is switched on, or a single one if there is none.
+func perNumber(p Person) (out []Person) {
+	for _, n := range p.ActiveNumbers() {
+		x := p
+		x.Numbers = []Number{n}
+		out = append(out, x)
+	}
+	if len(out) == 0 {
+		p.Numbers = nil
+		out = append(out, p)
+	}
+	return out
+}
+
+// onlyTicked puts the ticked lines back together: each person with only the numbers that were ticked.
+func onlyTicked(lines []Person, keys map[string]bool) (out []Person, found int) {
+	for _, p := range lines {
+		if !keys[askKey(p)] {
+			continue
+		}
+		found++
+		if n := len(out) - 1; n >= 0 && out[n].ID == p.ID {
+			out[n].Numbers = append(out[n].Numbers, p.Numbers...)
+		} else {
+			out = append(out, p)
+		}
+	}
+	return out, found
 }
 
 // askKey names one number of one person in a form.
@@ -356,9 +380,6 @@ func (a *App) askMore(ctx context.Context, v Vote, sh *Shelf, keys map[string]bo
 				}
 			}
 			names = append(names, p.Name+", "+targets(p))
-			if all, err := a.st.Person(p.ID); err == nil && len(all.ActiveNumbers()) > 1 && len(p.Numbers) > 0 && p.Numbers[0].Label == "" {
-				p.Numbers[0].Label = maskPhone(p.Numbers[0].Phone) // so that the vote says which one it was
-			}
 			l = append(l, p)
 		}
 		if len(l) == 0 {

@@ -1,0 +1,11 @@
+{{define "movies"}}<p><a href="/requests">← Requests</a></p><h1>Tell people about a movie</h1><p class="dim">Pick a movie from Radarr, newest first. Nobody needs to have requested it.</p>
+{{if or .Ready .Later}}<div class="find" hidden><input id="find" type="search" placeholder="Search movies" aria-label="Search movies" autocomplete="off" enterkeyhint="search"></div>
+{{if .Ready}}<ul class="list" data-part>{{range .Ready}}<li><div class="grow"><b>{{.Label}}</b>{{if .Added}}<br><span class="dim small">added {{ago .Added}}</span>{{end}}</div><a class="button" href="/movies/{{.TMDB}}" aria-label="Tell people about {{.Label}}">Tell people</a></li>{{end}}</ul>{{end}}
+{{if .Later}}<details data-part><summary>Can't be watched yet ({{len .Later}})</summary><ul class="list">{{range .Later}}<li><div class="grow"><b>{{.Label}}</b><br><span class="dim small">{{cap .Why}}</span></div></li>{{end}}</ul></details>{{end}}
+<p id="none" class="card dim" hidden>No movie matches.</p>{{else if not .Failed}}<p class="card dim">Radarr has no movies.</p>{{end}}{{end}}
+
+{{define "movie"}}<p><a href="/movies">← All movies</a></p><h1>{{.Movie.Label}}</h1>
+{{if .People}}<form method="post" action="/movies/{{.Movie.TMDB}}"><input type="hidden" name="form" value="{{.Form}}"><section><h2>Who should hear about it?</h2><ul class="list">{{range .People}}<li><label class="check grow"><input type="checkbox" name="n" value="{{.Key}}"{{if .On}} checked{{end}}><span><b>{{.Name}}</b>{{if .IsAdmin}} (you){{end}}{{if .Why}}<br><span class="dim small">{{cap .Why}}</span>{{end}}</span></label><span class="chip">{{.Targets}}</span></li>{{end}}</ul>
+{{if .NoPlays}}<p class="small dim">Couldn't check who has already watched it.</p>{{end}}{{if .Missing}}<p class="small dim">Not listed: {{.Missing}} without a number or email. You can add one under <a href="/people">People</a>.</p>{{end}}</section>
+<section><h2><label for="text" class="plain">The message</label></h2><textarea id="text" name="text">{{.Text}}</textarea>
+<div class="acts"><button class="main"{{if not .TestOn}} data-confirm="Send this to every number you ticked?"{{end}}>{{if .TestOn}}Send a test, only to me{{else}}Send{{end}}</button></div></section></form>{{else}}<p class="card dim">Nobody can be reached yet. Add numbers or emails under <a href="/people">People</a>.</p>{{end}}{{end}}

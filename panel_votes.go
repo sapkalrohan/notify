@@ -116,8 +116,8 @@ func (p *Panel) askWho(w http.ResponseWriter, r *http.Request) {
 	}
 	type who struct {
 		Person
-		Why, Targets string
-		Can, On      bool
+		Key, Why, Targets string
+		Can, On           bool
 	}
 	var suggested, others []who
 	unreachable := false
@@ -135,18 +135,23 @@ func (p *Panel) askWho(w http.ResponseWriter, r *http.Request) {
 				why = append(why, c)
 			}
 		}
-		h := who{x, strings.Join(why, " · "), targets(x), canReach(x), !x.IsAdmin}
-		if !h.Can {
-			h.Targets = "no number or email"
-		}
+		can := canReach(x)
 		if len(why) > 0 {
-			unreachable = unreachable || !h.Can
-			suggested = append(suggested, h)
-			if sample == "" && h.On && h.Can {
+			unreachable = unreachable || !can
+			if sample == "" && can && !x.IsAdmin {
 				sample, example = x.Name, on
 			}
-		} else if h.Can {
-			others = append(others, h)
+		}
+		for _, one := range perNumber(x) {
+			h := who{one, askKey(one), strings.Join(why, " · "), targets(one), can, !x.IsAdmin}
+			if !can {
+				h.Targets = "no number or email"
+			}
+			if len(why) > 0 {
+				suggested = append(suggested, h)
+			} else if can {
+				others = append(others, h)
+			}
 		}
 	}
 	if sample == "" {
@@ -173,14 +178,27 @@ func (p *Panel) startVote(w http.ResponseWriter, r *http.Request) {
 		back(w, r, again)
 		return
 	}
-	var people []Person
-	seen := map[int64]bool{}
-	for _, s := range r.PostForm["p"] {
-		n, _ := strconv.ParseInt(s, 10, 64)
-		if x, err := p.a.st.Person(n); err == nil && !seen[n] {
-			seen[n] = true
-			people = append(people, x)
-		}
+	all, err := p.a.st.People(`WHERE hidden=0 ORDER BY name COLLATE NOCASE`)
+	if err != nil {
+		p.bad("%v", err)
+		back(w, r, again)
+		return
+	}
+	var lines []Person
+	for _, x := range all {
+		lines = append(lines, perNumber(x)...)
+	}
+	keys := ticked(r)
+	people, found := onlyTicked(lines, keys)
+	if found < len(keys) { // or their silence would look like "it can go"
+		p.bad("nothing was sent: a number you ticked was just removed or switched off. Look at the list again")
+		back(w, r, again)
+		return
+	}
+	if len(people) == 0 {
+		p.bad("tick at least one number")
+		back(w, r, again)
+		return
 	}
 	v, err := p.a.startVote(r.Context(), titles, people, days)
 	if err != nil {

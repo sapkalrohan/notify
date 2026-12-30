@@ -28,3 +28,26 @@ document.querySelectorAll('form[data-auto]').forEach(function (f) { // ticking s
   f.querySelector('.acts').hidden = true;
   f.addEventListener('change', function () { f.submit(); });
 });
+(function () { // the search box above a list: every word has to be in the name. What is ticked stays ticked, also while it is hidden
+  var find = document.getElementById('find'), none = document.getElementById('none');
+  if (!find) return;
+  function plain(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function filter() {
+    var words = plain(find.value).split(/\s+/).filter(Boolean), all = 0;
+    document.querySelectorAll('[data-part]').forEach(function (part) {
+      var n = 0;
+      part.querySelectorAll('li').forEach(function (l) {
+        var name = plain(l.querySelector('b').textContent);
+        l.hidden = !words.every(function (w) { return name.indexOf(w) >= 0; });
+        if (!l.hidden) n++;
+      });
+      part.hidden = !n;
+      if (part.tagName === 'DETAILS') part.open = n > 0 && words.length > 0;
+      all += n;
+    });
+    none.hidden = all > 0;
+  }
+  find.addEventListener('input', filter);
+  window.addEventListener('pageshow', filter);
+  find.parentNode.hidden = false;
+})();

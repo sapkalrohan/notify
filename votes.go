@@ -302,6 +302,10 @@ func (a *App) ask(tx *sql.Tx, vote int64, titles []VoteTitle, deadline int64, pe
 	}
 	for _, p := range people {
 		nums := p.ActiveNumbers()
+		var has int // also the ones that aren't asked, so that the vote says which number it was
+		if err := tx.QueryRow(`SELECT count(*) FROM numbers WHERE person_id=? AND active=1 AND on_whatsapp<>0`, p.ID).Scan(&has); err != nil {
+			return err
+		}
 		if p.ID == by.ID && len(nums) < 2 { // with several numbers, somebody else may be sharing the account
 			continue
 		}
@@ -313,7 +317,7 @@ func (a *App) ask(tx *sql.Tx, vote int64, titles []VoteTitle, deadline int64, pe
 			}
 			if n.Label != "" {
 				who += " (" + n.Label + ")"
-			} else if len(nums) > 1 {
+			} else if has > 1 {
 				who += " (" + maskPhone(n.Phone) + ")"
 			}
 			if err := ballot(one, "whatsapp", who); err != nil {

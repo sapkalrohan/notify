@@ -673,13 +673,94 @@ func TestDeleteThatFails(t *testing.T) {
 	}
 }
 
+func TestStartVoteWithSomeNumbers(t *testing.T) {
+	ctx := context.Background()
+	a, _ := party(t) // kevin (…2222) watched movie 1 and movie 4, nora (…3210 and …6789) requested movie 1 and movie 2
+	number(t, a, "nora", "919123456789")
+	b := signIn(t, a)
+	wa := &fakeSender{ready: true}
+	path := "/votes/ask?t=movie:1&t=movie:4"
+	page := b.do("GET", path, nil).Body.String()
+	has(t, page, []string{"WhatsApp …2222", "WhatsApp …3210", "WhatsApp …6789", "WhatsApp …0001"}, "WhatsApp …3210, WhatsApp", "9123456789")
+	if strings.Count(page, " checked") != 3 || strings.Count(page, "Movie 1: requested it") != 2 { // the suggested ones, each number by itself
+		t.Fatal(page)
+	}
+	kevin, nora2 := keyOf(t, page, "…2222"), keyOf(t, page, "…6789")
+	start := func(keys ...string) string {
+		return b.do("POST", "/votes/start", url.Values{"t": {"movie:1", "movie:4"}, "days": {"3"}, "n": keys}).Header().Get("Location")
+	}
+	flash := func() string { return b.do("GET", "/votes", nil).Body.String() }
+
+	// nothing ticked, or a number that is gone by now: no vote at all, instead of one without that person
+	if l := start(); !strings.HasPrefix(l, "/votes/ask?") || !strings.Contains(flash(), "Tick at least one number") {
+		t.Fatal(l)
+	}
+	a.heard("919123456789", "STOP")
+	if l := start(kevin, nora2); !strings.HasPrefix(l, "/votes/ask?") || !strings.Contains(flash(), "a number you ticked was just removed or switched off") {
+		t.Fatal(l)
+	}
+	if start("999:0"); len(wa.all(a)) != 0 {
+		t.Fatal("something went out")
+	}
+	has(t, b.do("GET", path, nil).Body.String(), []string{"…3210"}, "…6789")
+	a.heard("919123456789", "START")
+
+	// one number of somebody with two
+	if l := start(kevin, nora2, nora2); l != "/votes/1" {
+		t.Fatal(l, flash())
+	}
+	want(t, wa.all(a), `919222222222: Do you still want these 2 titles\?(.|\n)*`, `919123456789: Do you still want Movie 1\? You requested it and watched it on(.|\n)*`)
+	v := getVote(t, a, 1)
+	if len(v.Ballots) != 2 || v.Ballots[0].Who != "kevin" || v.Ballots[1].Who != "nora (…6789)" { // it says which one
+		t.Fatal(v.Ballots)
+	}
+	// only the number that was asked counts, and the other one can still be asked later
+	_ = a.choose(ctx, v.Ballots[1].Code, v.Titles[0].ID, false)
+	l, err := a.askable(ctx, getVote(t, a, 1))
+	var left []string
+	for _, x := range l {
+		left = append(left, x.Name+" "+targets(x))
+	}
+	if s := strings.Join(left, "; "); err != nil || s != "nora WhatsApp …3210; rohan WhatsApp …0001" {
+		t.Fatal(s, err)
+	}
+	page = b.do("GET", "/votes/1/ask", nil).Body.String()
+	b.do("POST", "/votes/1/ask", pick(keyOf(t, page, "…3210")))
+	if v = getVote(t, a, 1); len(v.Ballots) != 3 || v.Ballots[2].Who != "nora (…3210)" {
+		t.Fatal(v.Ballots)
+	}
+
+	// somebody with only an email, and somebody who can't be reached, have one line each
+	_ = a.cancelVote(ctx, v)
+	_, _ = a.st.db.Exec(`DELETE FROM numbers WHERE phone='919222222222'`)
+	a.forgetShelf()
+	page = b.do("GET", path, nil).Body.String()
+	has(t, page, []string{"no number or email", "you decide"})
+	kevin = keyOf(t, page, "<b>kevin</b>")
+	nora1 := keyOf(t, page, "…3210")
+	if l := start(kevin, nora1); l != "/votes/2" {
+		t.Fatal(l, flash())
+	}
+	if v = getVote(t, a, 2); v.Ballots[0].Channel != "none" || v.Ballots[0].Who != "kevin" {
+		t.Fatal(v.Ballots)
+	}
+	_ = a.cancelVote(ctx, v)
+	_, _ = a.st.db.Exec(`UPDATE people SET email='kevin@example.com',email_edited=1 WHERE name='kevin'`)
+	if l := start(kevin); l != "/votes/3" {
+		t.Fatal(l, flash())
+	}
+	if v = getVote(t, a, 3); len(v.Ballots) != 1 || v.Ballots[0].Channel != "email" {
+		t.Fatal(v.Ballots)
+	}
+}
+
 func TestVotePages(t *testing.T) {
 	a, _, d := library(t)
 	b := signIn(t, a)
 	d.plays = []map[string]any{{"Id": "m1", "Type": "Movie", "UserData": map[string]any{"LastPlayedDate": "2026-02-01T10:00:00Z"}}}
 	for path, has := range map[string][]string{
 		"/votes":                  {"No votes yet"},
-		"/votes/new":              {"Movie 1", "last watched 1 Feb 2026", "requested by nora", "104 MB wouldn't be freed", "80.0 GB free of 998 GB"},
+		"/votes/new":              {`id="find"`, "Movie 1", "last watched 1 Feb 2026", "requested by nora", "104 MB wouldn't be freed", "80.0 GB free of 998 GB"},
 		"/votes/new?sort=watched": {"Movie 2"},
 		"/votes/ask?t=movie:1&t=season%3A900%3A4": {"nora", "Movie 1: requested it", "This is what nora gets.", "• Movie 1: you requested it", "• The Young Offenders season 4: you requested it"},
 	} {
@@ -691,7 +772,7 @@ func TestVotePages(t *testing.T) {
 		}
 	}
 	nz, _ := a.st.People(`WHERE name='nora'`)
-	r := b.do("POST", "/votes/start", url.Values{"t": {"movie:1"}, "p": {fmt.Sprint(nz[0].ID)}, "days": {"3"}})
+	r := b.do("POST", "/votes/start", url.Values{"t": {"movie:1"}, "n": {askKey(nz[0])}, "days": {"3"}})
 	if r.Header().Get("Location") != "/votes/1" {
 		t.Fatal(r.Header())
 	}
@@ -703,7 +784,7 @@ func TestVotePages(t *testing.T) {
 		t.Fatal(s)
 	}
 	want(t, box(t, a), `nora\|whatsapp\|cancelled\|.*`)
-	b.do("POST", "/votes/start", url.Values{"t": {"movie:1"}, "p": {fmt.Sprint(nz[0].ID)}, "days": {"3"}})
+	b.do("POST", "/votes/start", url.Values{"t": {"movie:1"}, "n": {askKey(nz[0])}, "days": {"3"}})
 	b.do("POST", "/votes/2/cancel", nil)
 	if v := getVote(t, a, 2); v.State != "cancelled" {
 		t.Fatal(v.State)

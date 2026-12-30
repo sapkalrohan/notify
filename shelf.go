@@ -110,6 +110,7 @@ type arrFile struct {
 type shelfMovie struct {
 	ID      int64
 	Title   string
+	Year    int
 	TmdbID  int64   `json:"tmdbId"`
 	HasFile bool    `json:"hasFile"`
 	File    arrFile `json:"movieFile"`

@@ -56,6 +56,12 @@ Every 5 minutes it reads all requests from Seerr and looks at what is really the
 - **If any app can't be read, nothing is decided** until the next check.
 - The first check only takes stock. Whatever was already there is never announced.
 
+## Telling people by hand
+- **A movie nobody asked for** (`tell.go`): Requests → "Tell people about a movie" lists the movies in Radarr that are in Jellyfin too, newest first. Pick one, tick who
+  should hear about it, change the text if you like, send. It is one line per number, nothing is ticked by itself, and each line says whether that person
+  requested it, watched it or already got a message about it. Nothing changes in Seerr or Radarr, and nobody becomes a requester. For movies only.
+- **"Notify now"** on an open request: for a season that is only partly there. It goes to everyone on that request's page.
+
 ## How messages go out
 - WhatsApp goes to every active number of a person. If it fails for 30 minutes, the same message goes by email.
 - A message that was being sent when the app stopped is not repeated. The panel asks.
@@ -64,7 +70,8 @@ Every 5 minutes it reads all requests from Seerr and looks at what is really the
 - "Say hello" sends a short note from the spare number to that one number. It never falls back to email.
 
 ## Delete votes
-Votes → Start a vote: tick movies or single seasons, choose who to ask (whoever requested or watched it is suggested), send.
+Votes → Start a vote: tick movies or single seasons (there is a search box), choose who to ask, send. Whoever requested or watched it is suggested, with one
+line per WhatsApp number, so you can ask only one of somebody's numbers. The others can still be asked later with "Ask more people".
 
 - **One vote per WhatsApp number**, or per person who only has email. Answering again replaces the earlier answer. Opening the link is not an answer.
 - **One Keep saves a title** for 60 days. No answer after 7 days counts as "can go", but only if the message arrived. Otherwise the title
@@ -121,6 +128,7 @@ People start delete votes and answer running ones there. The panel stays only fo
 |---|---|
 | `rules.go` | when something is ready, and the message texts |
 | `watcher.go` | reads the apps and applies the rules |
+| `tell.go` | telling anybody about a movie by hand |
 | `outbox.go` | messages waiting to go out. `Sender` is all a new channel has to provide |
 | `wa.go`, `mail.go` | the two senders |
 | `shelf.go` | what is on disk: sizes, who requested and watched it, torrents |
