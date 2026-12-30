@@ -140,3 +140,11 @@ People start delete votes and answer running ones there. The panel stays only fo
   spare phone at least every two weeks, or the link expires.
 - The saved keys and passwords are encrypted in the database, but the **WhatsApp link itself is not**. Treat `notify.db` like a password.
 - There is no automatic backup. "Download contacts" in the panel saves the contacts.
+
+## License and credits
+The code in this repository is under the [MIT license](LICENSE). A built program also contains
+[libsignal](https://github.com/tulir/libsignal-protocol-go) (through whatsmeow), which is under GPL-3.0. So if you pass on the finished program or
+a Docker image, the GPL's rules apply to that.
+
+The robot (`web/logo.png`, `web/favicon.png`) is from [Twemoji](https://github.com/twitter/twemoji) (`1f916.svg`), copyright 2020 Twitter, Inc and
+other contributors, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/), made into small icons.
