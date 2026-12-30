@@ -15,6 +15,83 @@ One Go program, one container, one SQLite file. It uses about 40 MB of memory. E
 
 It was made for one home server. The name on the pages and in the messages ("Sapkalflix") is written in the code and in `web/`.
 
+## What it looks like
+These are the app's real pages, filled with invented movies, people and numbers. Each slideshow moves on by itself. Open the list below it to see every
+screen on its own.
+
+### The admin panel
+![Slideshow of the admin panel: requests, telling people about a movie, delete votes, messages, people and setup](docs/panel.gif)
+
+<details>
+<summary><b>All 19 screens of the panel</b></summary>
+
+<table>
+<tr>
+<td width="50%" valign="top"><b>Requests</b><br>What people asked for on Seerr, what is still missing and why.<br><br><a href="docs/panel/requests.png"><img src="docs/panel/requests.png" alt="Requests"></a></td>
+<td width="50%" valign="top"><b>Notify now</b><br>Tell everybody that part of a season is there already.<br><br><a href="docs/panel/notify.png"><img src="docs/panel/notify.png" alt="Notify now"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Tell people about a movie</b><br>Everything in Radarr, also what nobody requested.<br><br><a href="docs/panel/movies.png"><img src="docs/panel/movies.png" alt="Tell people about a movie"></a></td>
+<td width="50%" valign="top"><b>Pick who hears about it</b><br>One line per WhatsApp number, with who requested or watched it.<br><br><a href="docs/panel/tell.png"><img src="docs/panel/tell.png" alt="Pick who hears about it"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Delete votes</b><br>Ask before something is deleted. Nothing goes by itself.<br><br><a href="docs/panel/votes.png"><img src="docs/panel/votes.png" alt="Delete votes"></a></td>
+<td width="50%" valign="top"><b>Start a vote</b><br>The biggest or longest unwatched titles first.<br><br><a href="docs/panel/pick.png"><img src="docs/panel/pick.png" alt="Start a vote"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Find a title</b><br>What you ticked stays ticked while you search.<br><br><a href="docs/panel/search.png"><img src="docs/panel/search.png" alt="Find a title"></a></td>
+<td width="50%" valign="top"><b>Who to ask</b><br>Whoever requested or watched it is suggested.<br><br><a href="docs/panel/ask.png"><img src="docs/panel/ask.png" alt="Who to ask"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>A running vote</b><br>Who wants to keep what, and who hasn't answered.<br><br><a href="docs/panel/vote.png"><img src="docs/panel/vote.png" alt="A running vote"></a></td>
+<td width="50%" valign="top"><b>Send a reminder</b><br>To single numbers, also to those who answered.<br><br><a href="docs/panel/remind.png"><img src="docs/panel/remind.png" alt="Send a reminder"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Ask more people</b><br>Bring somebody else into a running vote.<br><br><a href="docs/panel/askmore.png"><img src="docs/panel/askmore.png" alt="Ask more people"></a></td>
+<td width="50%" valign="top"><b>The result</b><br>One Keep saves a title. You decide about the rest.<br><br><a href="docs/panel/over.png"><img src="docs/panel/over.png" alt="The result"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>See what deleting would do</b><br>Library, torrents and the space it really frees.<br><br><a href="docs/panel/delete.png"><img src="docs/panel/delete.png" alt="See what deleting would do"></a></td>
+<td width="50%" valign="top"><b>Messages</b><br>Everything that went out, and whether it arrived.<br><br><a href="docs/panel/messages.png"><img src="docs/panel/messages.png" alt="Messages"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>People</b><br>Filled from Jellyfin and Seerr. You add the numbers.<br><br><a href="docs/panel/people.png"><img src="docs/panel/people.png" alt="People"></a></td>
+<td width="50%" valign="top"><b>Setup</b><br>Apps, WhatsApp and email, all in the panel.<br><br><a href="docs/panel/setup.png"><img src="docs/panel/setup.png" alt="Setup"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Options</b><br>How votes work, and the switch for real deleting.<br><br><a href="docs/panel/options.png"><img src="docs/panel/options.png" alt="Options"></a></td>
+<td width="50%" valign="top"><b>Message texts</b><br>Every message can be changed.<br><br><a href="docs/panel/texts.png"><img src="docs/panel/texts.png" alt="Message texts"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Sign in</b><br>Only the admin, with the Jellyfin login.<br><br><a href="docs/panel/login.png"><img src="docs/panel/login.png" alt="Sign in"></a></td>
+</tr>
+</table>
+
+</details>
+
+### The vote pages for everybody
+![Slideshow of the vote pages on a phone: running votes, the link in the message, starting a vote and the result](docs/votes.gif)
+
+<details>
+<summary><b>All 8 vote pages</b></summary>
+
+<table>
+<tr>
+<td width="25%" valign="top"><b>All running votes</b><br>Everybody sees them, and anybody can say Keep. Nobody sees names, only numbers.<br><br><a href="docs/votes/home.png"><img src="docs/votes/home.png" alt="All running votes"></a></td>
+<td width="25%" valign="top"><b>The link in the message</b><br>Each WhatsApp number gets a private page, only about what that person requested or watched.<br><br><a href="docs/votes/link.png"><img src="docs/votes/link.png" alt="The link in the message"></a></td>
+<td width="25%" valign="top"><b>One tap is enough</b><br>The answer is saved at once and can be changed until the vote ends.<br><br><a href="docs/votes/answered.png"><img src="docs/votes/answered.png" alt="One tap is enough"></a></td>
+<td width="25%" valign="top"><b>Start a vote</b><br>Your own requests come first. A hint shows if others watched a title recently.<br><br><a href="docs/votes/pick.png"><img src="docs/votes/pick.png" alt="Start a vote"></a></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><b>Before it goes out</b><br>Who will be asked, until when, and what happens at the end.<br><br><a href="docs/votes/check.png"><img src="docs/votes/check.png" alt="Before it goes out"></a></td>
+<td width="25%" valign="top"><b>The result</b><br>The same link shows how the vote ended.<br><br><a href="docs/votes/over.png"><img src="docs/votes/over.png" alt="The result"></a></td>
+<td width="25%" valign="top"><b>Earlier results</b><br>All finished votes in one list.<br><br><a href="docs/votes/results.png"><img src="docs/votes/results.png" alt="Earlier results"></a></td>
+<td width="25%" valign="top"><b>Sign in</b><br>With the Jellyfin account. People who come from Jellyfin's menu are signed in already.<br><br><a href="docs/votes/login.png"><img src="docs/votes/login.png" alt="Sign in"></a></td>
+</tr>
+</table>
+
+</details>
+
 ## Running it
 You need Docker, Jellyfin, Seerr, Sonarr and Radarr, and something in front that serves HTTPS. qBittorrent is needed for deleting.
 
