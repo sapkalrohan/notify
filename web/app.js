@@ -1,0 +1,30 @@
+// Two small helpers: ask before risky buttons, and keep the QR code fresh.
+document.addEventListener('submit', function (e) {
+  var b = e.submitter, q = (b && b.dataset.confirm) || e.target.dataset.confirm;
+  if (q && !confirm(q)) { e.preventDefault(); return; }
+  if (b && !e.target.target) setTimeout(function () { b.disabled = true; }, 0);
+});
+(function poll() {
+  var box = document.getElementById('wa');
+  if (!box) return;
+  setTimeout(function () {
+    fetch('/setup/wa', { redirect: 'error' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+      if (t && t !== box.innerHTML && !box.contains(document.activeElement)) box.innerHTML = t;
+    }).catch(function () {}).finally(poll);
+  }, 2500);
+})();
+(function () {
+  var f = document.getElementById('pick'), out = document.getElementById('sum');
+  if (!f) return;
+  function add() {
+    var n = 0, s = 0;
+    f.querySelectorAll('input[name=t]:checked').forEach(function (b) { n++; s += +b.dataset.size; });
+    out.textContent = n ? n + (n === 1 ? ' title, ' : ' titles, ') + (s / 1e9).toFixed(1) + ' GB' : 'Nothing ticked';
+  }
+  f.addEventListener('change', add);
+  add();
+})();
+document.querySelectorAll('form[data-auto]').forEach(function (f) { // ticking something works it out again at once
+  f.querySelector('.acts').hidden = true;
+  f.addEventListener('change', function () { f.submit(); });
+});

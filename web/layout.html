@@ -1,0 +1,19 @@
+{{define "layout"}}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}} · Sapkalflix notify</title><link rel="icon" href="/web/favicon.png"><link rel="stylesheet" href="/web/style.css"><script src="/web/app.js" defer></script></head><body>
+<header><a class="brand" href="/requests"><img src="/web/logo.png" alt="">notify</a>
+<nav><a href="/requests"{{if or (eq .Page "requests") (eq .Page "request")}} class="on"{{end}}>Requests</a><a href="/people"{{if eq .Page "people"}} class="on"{{end}}>People</a><a href="/votes"{{if .Votes}} class="on"{{end}}>Votes</a><a href="/messages"{{if eq .Page "messages"}} class="on"{{end}}>Messages{{if .Held}}<span class="count">{{.Held}}</span>{{end}}</a><a href="/setup"{{if eq .Page "setup"}} class="on"{{end}}>Setup</a></nav>
+<span class="small dim"><span class="dot {{if .WA.Connected}}good{{else if .WA.Linked}}warn{{end}}"></span> WhatsApp {{if .WA.Connected}}connected{{else if .WA.Linked}}reconnecting{{else}}not linked{{end}}</span>
+<form method="post" action="/logout"><button class="quiet">Sign out</button></form></header>
+{{if .TestMode}}<div class="banner">Test mode is on: every message goes only to you. <a href="/setup#testmode">Switch it off in Setup</a> when you're happy.</div>{{end}}
+<main>{{range .Flash}}<div class="flash{{if .Bad}} bad{{end}}" role="status">{{.Text}}</div>{{end}}
+{{if eq .Page "setup"}}{{template "setup" .Data}}{{else if eq .Page "people"}}{{template "people" .Data}}{{else if eq .Page "requests"}}{{template "requests" .Data}}{{else if eq .Page "request"}}{{template "request" .Data}}{{else if eq .Page "votes"}}{{template "votes" .Data}}{{else if eq .Page "pick"}}{{template "pick" .Data}}{{else if eq .Page "ask"}}{{template "ask" .Data}}{{else if eq .Page "remind"}}{{template "remind" .Data}}{{else if eq .Page "askmore"}}{{template "askmore" .Data}}{{else if eq .Page "vote"}}{{template "vote" .Data}}{{else if eq .Page "remove"}}{{template "remove" .Data}}{{else}}{{template "messages" .Data}}{{end}}</main></body></html>{{end}}
+
+{{define "login"}}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Sapkalflix notify</title><link rel="icon" href="/web/favicon.png"><link rel="stylesheet" href="/web/style.css"></head><body>
+<div class="login"><img src="/web/logo.png" alt="" width="72" height="72"><h1>Sapkalflix notify</h1>
+<div class="card">{{if .Error}}<div class="flash bad" role="alert">{{.Error}}</div>{{end}}
+<form method="post" action="/login"><label for="user">Jellyfin name</label><input id="user" name="user" value="{{.User}}" autocomplete="username" required>
+<label for="pass">Jellyfin password</label><input id="pass" name="pass" type="password" autocomplete="current-password" autofocus>
+<button class="main">Sign in</button></form>
+<p class="small dim">Your password goes to Jellyfin and Seerr to sign you in. It isn't saved here.</p></div></div></body></html>{{end}}

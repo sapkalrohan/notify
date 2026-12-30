@@ -1,0 +1,13 @@
+# built or kept on the server
+/out/
+/cache/
+/data/
+/sweep/
+/notify
+/compose.yaml
+.env
+*.db
+*.db-*
+secret.key
+# notes about one machine
+/SERVER.md

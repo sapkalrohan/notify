@@ -1,0 +1,57 @@
+{{define "setup"}}<h1>Setup</h1>
+<p class="dim">{{if .GuideDone}}Everything can be changed here at any time.{{else}}{{.DoneCount}} of 5 steps done. Go through them from top to bottom.{{end}}</p>
+
+<section id="testmode"><div class="card"><div class="head"><div class="grow"><h2>Test mode</h2>
+<p class="dim small">While it's on, every message goes only to you, marked with who would have got it. A request that finishes during test mode isn't announced again later.</p></div>
+<form method="post" action="/setup/testmode"><input type="hidden" name="on" value="{{if .TestOn}}0{{else}}1{{end}}">{{if .TestOn}}<button data-confirm="Switch test mode off? From now on, messages go to the real people.">Switch off</button>{{else}}<button>Switch on</button>{{end}}</form></div></div></section>
+
+<section id="apps"><h2>1 and 2. Your apps</h2>
+<p class="dim small">Signing in normally fills in all four keys by itself.{{if .LastCheck}} Last checked {{ago .LastCheck}}.{{end}}</p>
+{{if .CheckError}}<div class="flash bad">The last check didn't work: {{.CheckError}}</div>{{end}}
+{{range .Apps}}<div class="card"><div class="head"><span class="dot{{if .HasKey}} good{{end}}"></span><h2 class="grow">{{.Label}}</h2><span class="chip{{if .HasKey}} good{{else}} bad{{end}}">{{if .HasKey}}key saved{{else}}no key yet{{end}}</span>
+<form method="post" action="/setup/test/{{.Name}}"><button{{if not .HasKey}} disabled{{end}}>Test</button></form></div>
+<details><summary>Address and key</summary><form method="post" action="/setup/app/{{.Name}}"><div class="row"><div><label for="u-{{.Name}}">Address</label><input id="u-{{.Name}}" name="url" value="{{.URL}}"></div>
+<div><label for="k-{{.Name}}">API key</label><input id="k-{{.Name}}" name="key" type="password" autocomplete="off" placeholder="{{if .HasKey}}•••••••• leave empty to keep{{else}}paste it here{{end}}"></div></div><div class="acts"><button>Save and test</button></div></form></details></div>{{end}}</section>
+
+<section id="qbittorrent"><h2>For deleting: qBittorrent</h2><div class="card"><div class="head"><span class="dot{{if .QBitOK}} good{{end}}"></span><h2 class="grow">qBittorrent</h2><span class="chip{{if .QBitOK}} good{{else}} bad{{end}}">{{if .QBitOK}}works{{else}}not connected{{end}}</span></div>
+<p class="dim small">Only used for delete votes. A deleted title frees no space while its torrent still has the files.</p>
+<details{{if not .QBitOK}} open{{end}}><summary>Address and login</summary><form method="post" action="/setup/qbittorrent"><div class="row"><div><label for="qurl">Address</label><input id="qurl" name="url" value="{{.QBitURL}}"></div><div><label for="quser">Login name</label><input id="quser" name="user" value="{{.QBitUser}}" autocomplete="off"></div>
+<div><label for="qpass">Password</label><input id="qpass" name="pass" type="password" autocomplete="off" placeholder="{{if .QBitHasPass}}•••••••• leave empty to keep{{end}}"></div></div><div class="acts"><button>Save and test</button></div></form></details></div></section>
+
+<section id="whatsapp"><h2>3. WhatsApp</h2><div class="card" id="wa">{{template "wa" .WA}}</div></section>
+
+<section id="email"><h2>4. Email</h2><div class="card"><div class="head"><span class="dot {{if and .HasPass .MailTested}}good{{else if .HasPass}}warn{{end}}"></span><div class="grow"><h2>{{if .From}}{{.From}}{{else}}No sender yet{{end}}</h2>
+<p class="dim small">Used when WhatsApp fails, and for people without a number.{{if and .HasPass (not .MailTested)}} Not tested yet.{{end}}</p></div>
+<form method="post" action="/setup/mail/test"><button{{if not .HasPass}} disabled{{end}}>Send test email</button></form></div>
+{{if not .AdminEmail}}<p class="small dim">The test goes to your own email. Add it under <a href="/people">People</a>.</p>{{end}}
+<details><summary>Mail server settings</summary><form method="post" action="/setup/mail"><div class="row"><div><label for="host">Server</label><input id="host" name="host" value="{{.Host}}"></div><div><label for="port">Port</label><input id="port" name="port" value="{{.Port}}" inputmode="numeric"></div>
+<div><label for="muser">Login name</label><input id="muser" name="user" value="{{.User}}" autocomplete="off"></div><div><label for="mpass">Password</label><input id="mpass" name="pass" type="password" autocomplete="off" placeholder="{{if .HasPass}}•••••••• leave empty to keep{{end}}"></div>
+<div><label for="from">Sender address</label><input id="from" name="from" value="{{.From}}"></div><div><label for="sender">Sender name</label><input id="sender" name="sender" value="{{.Sender}}"></div></div><div class="acts"><button>Save</button></div></form></details></div></section>
+
+<section id="people"><h2>5. People</h2><div class="card"><div class="head"><span class="dot {{if not .Missing}}good{{else}}warn{{end}}"></span><p class="grow">{{if .Total}}{{if .Missing}}{{.Missing}} of {{.Total}} people have no number and no email yet.{{else}}Everyone can be reached.{{end}}{{else}}People appear here once the apps are connected.{{end}}</p><a class="button" href="/people">Open People</a></div></div></section>
+
+<section id="options"><h2>Options</h2><div class="card"><form method="post" action="/setup/options">
+<label class="check"><input type="checkbox" name="wait_full" value="1"{{if .WaitFull}} checked{{end}}><span>Wait for the full season<br><span class="dim small">Off: a season that is still airing is announced once every episode aired so far is there. On: only after the last episode.</span></span></label>
+<h2 class="sub">Delete votes</h2><div class="row"><div><label for="vdays">Days to answer</label><input id="vdays" name="vote_days" type="number" min="1" max="30" value="{{.VoteDays}}"></div>
+<div><label for="vrule">What saves a title</label><select id="vrule" name="vote_rule"><option value="one"{{if ne .VoteRule "majority"}} selected{{end}}>one Keep is enough</option><option value="majority"{{if eq .VoteRule "majority"}} selected{{end}}>as many Keep as Can go</option></select></div>
+<div><label for="kdays">Days a Keep lasts</label><input id="kdays" name="keep_days" type="number" min="1" max="730" value="{{.KeepDays}}"></div></div>
+<label class="check"><input type="checkbox" name="people_votes" value="1"{{if .PeopleVotes}} checked{{end}}><span>People can start votes themselves<br><span class="dim small">On <a href="{{.VoteURL}}">their own page</a>, up to 10 at a time with at most 5 titles each. You get a message each time. To stop one person, use People.</span></span></label>
+<label class="check"><input type="checkbox" name="votes_wait" value="1"{{if .VotesWait}} checked{{end}}><span>Their votes wait for my OK<br><span class="dim small">Off: a vote goes out straight away and you can cancel it. On: nothing is sent before you say yes.</span></span></label>
+<label class="check"><input type="checkbox" name="vote_polls" value="1"{{if .Polls}} checked{{end}}><span>Ask with a WhatsApp poll too<br><span class="dim small">The poll follows the message, so people can answer in the chat. The link stays in the message. Try it on yourself first: Send test poll, under WhatsApp.</span></span></label>
+<div class="acts"><button>Save</button></div></form></div></section>
+
+<section id="deleting"><h2>Deleting</h2><div class="card"><div class="head"><span class="dot{{if .DeleteReal}} warn{{end}}"></span><div class="grow"><h2>{{if .DeleteReal}}Real deleting is on{{else}}Dry run: nothing can be deleted{{end}}</h2>
+<p class="dim small">{{if .DeleteReal}}After a vote, the Delete button really deletes. There is no recycle bin.{{else}}After a vote you see exactly what deleting would do, but it can't be done.{{end}}</p></div>
+<form method="post" action="/setup/deleting"><input type="hidden" name="on" value="{{if .DeleteReal}}0{{else}}1{{end}}">{{if .DeleteReal}}<button>Switch off</button>{{else}}<button class="danger" data-confirm="Switch real deleting on? Nothing is deleted by itself, but the Delete button after a vote will then really delete.">Switch on</button>{{end}}</form></div></div></section>
+
+<section id="texts"><h2>Message texts</h2>{{range .Texts}}<div class="card"><h2>{{.Label}}</h2><pre>{{.Example}}</pre>
+<details><summary>Change the text</summary><form method="post" action="/setup/text/{{.Key}}"><label for="{{.Key}}">Text{{if .Words}}. These are filled in: {{.Words}}{{end}}</label><textarea id="{{.Key}}" name="text">{{.Text}}</textarea>
+<div class="acts"><button>Save</button><button class="quiet" name="reset" value="1">Back to the original</button></div></form></details></div>{{end}}</section>
+
+{{if not .GuideDone}}<section><form method="post" action="/setup/done"><button class="main">I'm done with the guide</button></form></section>{{end}}{{end}}
+
+{{define "wa"}}<div class="head"><span class="dot {{if .Connected}}good{{else if .Linked}}warn{{end}}"></span><div class="grow"><h2>{{if .Linked}}{{.Pretty}}{{else}}No number linked{{end}}</h2>
+<p class="dim small">{{if .Connected}}Linked and connected.{{else if .Linked}}Linked, reconnecting.{{else}}Use your spare number here.{{end}}</p></div>
+{{if .Connected}}<form method="post" action="/setup/wa/test"><button>Send test</button></form><form method="post" action="/setup/wa/testpoll"><button>Send test poll</button></form>{{end}}{{if .Linked}}<form method="post" action="/setup/wa/unlink"><button class="danger" data-confirm="Unlink this number? Messages go by email until you scan a new code.">Unlink</button></form>{{end}}</div>
+{{if .Note}}<div class="flash bad">{{.Note}}</div>{{end}}
+{{if .Img}}<img class="qr" src="{{.Img}}" alt="QR code to link WhatsApp"><p>On the spare phone: WhatsApp → Linked devices → Link a device. The code changes by itself.</p>{{else if .Pairing}}<p>Getting a QR code…</p>{{else if not .Linked}}<form method="post" action="/setup/wa/pair"><div class="acts"><button class="main">Show QR code</button></div></form>{{end}}{{end}}

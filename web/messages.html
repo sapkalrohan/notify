@@ -1,0 +1,12 @@
+{{define "messages"}}<h1>Messages</h1><p class="dim">The last 200, newest first.</p>
+{{if .Ask}}<section><div class="head"><h2 class="grow">Waiting for you ({{len .Ask}})</h2>{{if gt .HeldCount 1}}<form method="post" action="/messages/approve"><button class="main" data-confirm="Send all {{.HeldCount}} held messages?">Send all {{.HeldCount}}</button></form>{{end}}</div>
+<p class="dim small">More than 5 requests finished at once, or the app stopped in the middle of sending.</p>{{range .Ask}}{{template "message" .}}{{end}}</section>{{end}}
+<section>{{range .Rest}}{{template "message" .}}{{else}}{{if not $.Ask}}<p class="card">Nothing sent yet.</p>{{end}}{{end}}</section>{{end}}
+
+{{define "message"}}<div class="card"><div class="head"><div class="grow"><b>{{.Intended}}</b> <span class="dim small">{{if eq .Channel "whatsapp"}}WhatsApp {{.Address}}{{else if eq .Channel "email"}}email {{.Address}}{{end}} · {{when .Created}}</span></div>
+{{if .Test}}<span class="chip warn">test, sent to you</span>{{end}}<span class="chip {{if or (eq .Status "sent") (eq .Status "delivered")}}good{{else if eq .Status "failed"}}bad{{else if or (eq .Status "held") (eq .Status "unsure") (eq .Status "queued") (eq .Status "sending")}}warn{{end}}">{{if eq .Status "unsure"}}may have been sent{{else if eq .Status "queued"}}waiting{{else}}{{.Status}}{{end}}</span></div>
+<pre>{{.Body}}</pre>{{if .Error}}<p class="small dim">{{.Error}}</p>{{end}}
+{{if eq .Status "held"}}<div class="acts"><form method="post" action="/messages/{{.ID}}/send"><button class="main">Send</button></form><form method="post" action="/messages/{{.ID}}/cancel"><button>Don't send</button></form></div>
+{{else if eq .Status "unsure"}}<div class="acts"><form method="post" action="/messages/{{.ID}}/again"><button>Send again</button></form><form method="post" action="/messages/{{.ID}}/arrived"><button>It arrived</button></form></div>
+{{else if and (eq .Status "failed") (ne .Channel "none")}}<div class="acts"><form method="post" action="/messages/{{.ID}}/again"><button>Send again</button></form></div>
+{{else if eq .Status "queued"}}<div class="acts"><form method="post" action="/messages/{{.ID}}/cancel"><button>Cancel</button></form></div>{{end}}</div>{{end}}

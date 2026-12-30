@@ -1,0 +1,77 @@
+# Copy to compose.yaml and fill in your addresses and folders. README.md explains the settings.
+name: notify
+
+services:
+  notify:
+    image: notify
+    restart: unless-stopped
+    user: "10002:10002"          # no host account uses this id; only it and root can read ./data
+    environment:
+      TZ: Etc/UTC
+      GOMEMLIMIT: 96MiB          # tidy up well before the hard limit below
+      ADMIN_USER: admin          # the Jellyfin user who may open the panel
+      PANEL_URL: https://notify.example.com
+      PUBLIC_URL: https://jellyfin.example.com   # title links, /t/<code>
+      WATCH_URL: https://jellyfin.example.com    # Jellyfin itself
+      VOTE_URL: https://vote.example.com
+    mem_limit: 128m
+    memswap_limit: 128m
+    networks: [media, default]   # media: Jellyfin, Seerr, Sonarr, Radarr, qBittorrent by name
+    ports:
+      # Loopback only. Whatever serves HTTPS runs on the host.
+      - "127.0.0.1:5261:5261"    # PANEL_URL, behind a second login
+      - "127.0.0.1:5262:5262"    # VOTE_URL, and /t/... and /votes on Jellyfin's address
+    volumes:
+      - ./data:/state            # notify.db and secret.key, mode 600
+      # For delete votes. Read-only: it only looks how many names a file has on disk. Deleting goes through
+      # Radarr, Sonarr and qBittorrent. Use the same paths that Radarr and Sonarr use.
+      - { type: bind, source: /data/media, target: /data/media, read_only: true, bind: { create_host_path: false } }
+      - ./sweep:/sweep:ro        # the helper's socket
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 75s       # let a message that is on its way finish
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+    healthcheck:
+      test: ["CMD", "/notify", "health"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Removes second copies that qBittorrent doesn't list, only when they are ticked before a delete. It has no
+  # network and is the only part that can write to the torrents folder. It refuses to remove a file unless the
+  # very same file is still in the library.
+  sweeper:
+    image: notify
+    command: ["sweeper"]
+    restart: unless-stopped
+    user: "1000:10002"           # 1000 owns the torrents folder, group 10002 lets notify use the socket
+    environment: { TZ: Etc/UTC, GOMEMLIMIT: 20MiB }
+    mem_limit: 32m
+    memswap_limit: 32m
+    network_mode: none
+    volumes:
+      - { type: bind, source: /data/media, target: /data/media, read_only: true, bind: { create_host_path: false } }
+      - { type: bind, source: /data/torrents, target: /data/torrents, bind: { create_host_path: false } }
+      - ./sweep:/sweep
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "2m", max-file: "2" }
+    healthcheck:
+      test: ["CMD", "/notify", "sweeper-health"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  media:
+    name: media_default
+    external: true
+  default: {}

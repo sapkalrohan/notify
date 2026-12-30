@@ -1,0 +1,12 @@
+{{define "ballot"}}{{template "v-top" "What should stay?"}}<body><main>
+{{if .Over}}<h1>This vote is over</h1><p class="dim">{{if eq .State "cancelled"}}It was cancelled, so nothing changes.{{else if eq .State "closed"}}Thanks for your help. {{.Said}} of {{.Asked}} answered.{{else}}Thanks for your help. The result is here in a few minutes.{{end}}</p>
+{{if eq .State "closed"}}<div class="list live">{{range .Rows}}<div class="t" id="t{{.ID}}">{{template "v-poster" .Poster}}<div><b>{{.Name}}</b><small>{{if .Reason}}<i>you {{.Reason}}</i> · {{end}}{{gb .Size}}</small></div>
+<div class="res">{{if .DeletedAt}}<span class="chip">Deleted</span>{{else if eq .Outcome "keep"}}<span class="chip keep">It stays</span>{{else if eq .Outcome "go"}}<span class="chip go">It can go</span>{{else}}<span class="chip">{{$.Boss}} decides</span>{{end}}<small>{{if .Tally}}{{.Tally}}{{else}}Nobody answered{{end}}{{if .Said}} · you said {{if .Keep}}Keep{{else}}it can go{{end}}{{end}}</small></div></div>{{end}}</div>
+<p class="dim small" style="margin-top:14px">{{.Boss}} does the deleting, nothing goes by itself.</p>{{end}}
+{{else}}<h1>What should stay?</h1>
+<p>Hi {{.Who}}! The disk is nearly full. Tap <b>Keep it</b> for anything you still want.{{if .One}} One Keep saves it.{{end}}</p>
+<p class="dim">Answer until {{day .Deadline}}. Without an answer, a title can go.</p>
+{{if .Answered}}<p class="saved" role="status">Saved: {{.Answered}} of {{len .Rows}} answered. You can still change your mind.</p>{{end}}
+<div class="list live">{{range .Rows}}<div class="t" id="t{{.ID}}">{{template "v-poster" .Poster}}<div><b>{{.Name}}</b><small>{{if .Reason}}<i>you {{.Reason}}</i> · {{end}}{{gb .Size}}{{if .Seen}} · {{.Seen}}{{end}}</small></div>
+<form method="post" class="seg{{if not .Said}} need{{end}}"><input type="hidden" name="title" value="{{.ID}}"><button class="keep{{if and .Said .Keep}} on{{end}}" name="choice" value="keep" aria-pressed="{{and .Said .Keep}}">Keep it</button><button class="go{{if and .Said (not .Keep)}} on{{end}}" name="choice" value="go" aria-pressed="{{and .Said (not .Keep)}}">It can go</button></form></div>{{end}}</div>{{end}}
+<p style="margin-top:22px"><a href="{{.All}}/">See all votes, or start one</a></p></main></body></html>{{end}}
