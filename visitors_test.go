@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
@@ -171,6 +172,58 @@ func TestSignInWithPassword(t *testing.T) {
 	}
 	if r := try("kevin", "kevinpass", "10.0.2.3"); r.Code != 303 {
 		t.Fatal("somebody else is locked out:", r.Code)
+	}
+}
+
+func TestOnlyWithHTTPS(t *testing.T) {
+	a, w := setup(t)
+	live(t, a)
+	a.cfg.PublicURL = "https://watch.example" // title links and /votes are on Jellyfin's address
+	asked := 0
+	w.set(func() {
+		w.extra = func(_ http.ResponseWriter, r *http.Request) bool {
+			if r.URL.Path == "/jf/Users/AuthenticateByName" {
+				asked++
+			}
+			return false
+		}
+	})
+	const plain, safe = `{"scheme":"http"}`, `{"scheme":"https"}`
+	for _, x := range []struct{ method, host, path, proto, cf, to string }{
+		{"GET", "vote.example", "/login", "http", "", "https://vote.example/login"},
+		{"GET", "vote.example", "/login", "http", plain, "https://vote.example/login"},
+		{"GET", "vote.example", "/new?sort=name&x=a%20b", "http", plain, "https://vote.example/new?sort=name&x=a%20b"},
+		{"GET", "vote.example", "/v/abcdefgh23456789", "", plain, "https://vote.example/v/abcdefgh23456789"},
+		{"GET", "vote.example", "//evil.example/x", "http", plain, "https://vote.example//evil.example/x"},
+		{"GET", "watch.example", "/votes", "http", plain, "https://watch.example/votes"},
+		{"GET", "watch.example", "/t/abc2345", "http", plain, "https://watch.example/t/abc2345"},
+		{"POST", "vote.example", "/login", "http", plain, "https://vote.example/login"},
+		{"GET", "vote.example", "/login", "https", safe, ""},
+		{"GET", "vote.example", "/login", "http", safe, ""}, // a proxy between Cloudflare and this app. It must not go round in circles
+		{"GET", "vote.example", "/login", "", "", ""},
+		{"GET", "watch.example", "/votes", "https", safe, ""},
+		{"GET", "127.0.0.1:5262", "/healthz", "", "", ""},
+		{"GET", "somewhere.example", "/login", "http", plain, ""}, // not one of our addresses
+	} {
+		r := httptest.NewRequest(x.method, "http://"+x.host+"/", strings.NewReader("user=kevin&pass=kevinpass"))
+		r.URL, _ = url.ParseRequestURI(x.path)
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		for k, v := range map[string]string{"X-Forwarded-Proto": x.proto, "Cf-Visitor": x.cf} {
+			if v != "" {
+				r.Header.Set(k, v)
+			}
+		}
+		g := httptest.NewRecorder()
+		a.publicHandler().ServeHTTP(g, r)
+		if x.to == "" && g.Code != 200 || x.to != "" && (g.Code != 308 || g.Header().Get("Location") != x.to || g.Header().Get("Set-Cookie") != "" || strings.Contains(g.Body.String(), "<form")) {
+			t.Errorf("%+v: %d %q", x, g.Code, g.Header().Get("Location"))
+		}
+		if got := g.Header().Get("Strict-Transport-Security"); (got != "") != (x.host == "vote.example") {
+			t.Errorf("%+v: %q", x, got)
+		}
+	}
+	if asked != 0 {
+		t.Error("a password that came without https was used")
 	}
 }
 

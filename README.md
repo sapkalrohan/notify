@@ -174,6 +174,8 @@ People start delete votes and answer running ones there. The panel stays only fo
   sign-in the browser already has (`localStorage`, `jellyfin_credentials`). The app asks Jellyfin once who that is, doesn't store it, and passes
   the person on with a code that works once, for a minute. No sign-in there: name and password, once per device (180 days).
 - **Only the token is sent to Jellyfin** (`Jellyfin.Who`). With an app or device name in the header, Jellyfin renames the person's own device.
+- **Only with https:** whoever comes without it is sent to the same address with https before they see a page, and browsers remember that for `VOTE_URL` (HSTS).
+  The server in front has to say how somebody came: `X-Forwarded-Proto`, or Cloudflare's `Cf-Visitor`.
 - **Separate from the panel:** own cookie, own table (`visitors`). Neither sign-in opens the other side, and nothing public can delete.
 - **What somebody requested comes first** on every page, then what they were asked about, then the rest. Titles that can't be picked are folded away at the end.
 - **No names, anywhere.** A title says "2 others watched it recently" (90 days; any play counts, however short), a result says "1 keep, 2 can go".

@@ -56,9 +56,32 @@ func (a *App) publicHandler() http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Content-Security-Policy", policy("", "form-action 'self'; img-src "+a.cfg.WatchURL))
+		if strings.EqualFold("https://"+r.Host, a.cfg.VoteURL) { // browsers then stay with https. Not on Jellyfin's address, that isn't ours
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		if to := a.withHTTPS(r); to != "" {
+			h.Set("Cache-Control", "no-store")
+			http.Redirect(w, r, to, http.StatusPermanentRedirect)
+			return
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		m.ServeHTTP(w, r)
 	})
+}
+
+// withHTTPS is where to send somebody who came without https, so that no password and no private link travels
+// unprotected. Empty: they can stay. Whatever stands in front of this app says how they came.
+func (a *App) withHTTPS(r *http.Request) string {
+	plain := r.Header.Get("X-Forwarded-Proto") == "http"
+	if v := r.Header.Get("Cf-Visitor"); v != "" { // Cloudflare knows it, a proxy behind it only knows its own hop
+		plain = strings.Contains(v, `"scheme":"http"`)
+	}
+	for _, base := range []string{a.cfg.VoteURL, a.cfg.PublicURL} {
+		if plain && strings.EqualFold("https://"+r.Host, base) {
+			return base + r.URL.RequestURI()
+		}
+	}
+	return ""
 }
 
 func nothing(w http.ResponseWriter) {
