@@ -42,7 +42,7 @@ func TestTellAboutMovie(t *testing.T) {
 	wa := &fakeSender{ready: true}
 	has(t, b.do("GET", "/requests", nil).Body.String(), []string{`href="/movies"`, "/web/app.js?v=" + assetVersion()})
 	list := b.do("GET", "/movies", nil).Body.String()
-	has(t, list, []string{`href="/movies/1"`, `href="/movies/4"`, "Can't be watched yet (1)", "Not here yet", "Not downloaded yet"}, `href="/movies/77"`)
+	has(t, list, []string{`href="/movies/1"`, `href="/movies/4"`, "<h2>Not here yet</h2>", "<summary>Show 1</summary>", `href="/movies/77"`, "Released, but not found yet"}, "Waiting for the movie")
 
 	page := b.do("GET", "/movies/3", nil).Body.String()
 	has(t, page, []string{"<h1>Movie 3</h1>", "WhatsApp …2222", "WhatsApp …3210", "WhatsApp …6789", "Send this to every number"}, " checked", "requested it", "watched it", "9222222222")
@@ -92,7 +92,7 @@ func TestTellAboutMovie(t *testing.T) {
 	send("77", "hi", "x6", kevin)
 	delete(d.movie, 4)
 	send("4", "hi", "x7", kevin)
-	has(t, b.do("GET", "/movies", nil).Body.String(), []string{"Not here yet can&#39;t be watched yet", "isn&#39;t in Radarr any more"})
+	has(t, b.do("GET", "/movies", nil).Body.String(), []string{"Not here yet can&#39;t be watched right now, so nothing was sent", "isn&#39;t in Radarr any more"})
 	// not to somebody who said STOP meanwhile
 	a.heard("919222222222", "STOP")
 	send("3", "hi", "x8", kevin)

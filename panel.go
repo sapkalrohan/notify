@@ -184,6 +184,7 @@ func (p *Panel) handler() http.Handler {
 	in.HandleFunc("GET /movies", p.movies)
 	in.HandleFunc("GET /movies/{id}", p.movie)
 	in.HandleFunc("POST /movies/{id}", p.tellMovie)
+	in.HandleFunc("POST /movies/{id}/cancel", p.cancelWait)
 	in.HandleFunc("POST /setup/qbittorrent", p.saveQBit)
 	in.HandleFunc("POST /setup/deleting", p.saveDeleting)
 	in.HandleFunc("GET /votes", p.votes)
@@ -979,11 +980,12 @@ func (p *Panel) request(w http.ResponseWriter, r *http.Request) {
 		Targets string
 		Extra   bool
 		Why     string
+		Later   bool // ticked under "Tell people about a movie"
 	}
 	var dests []dest
 	for _, x := range to {
 		is[x.ID] = true
-		d := dest{x, targets(x), !x.SeerrID.Valid || x.SeerrID.Int64 != fresh.SeerrUser, "requested it"}
+		d := dest{Person: x, Targets: targets(x), Extra: !x.SeerrID.Valid || x.SeerrID.Int64 != fresh.SeerrUser, Why: "requested it"}
 		if d.Extra {
 			d.Why = "added by you"
 			if fresh.Kind == "season" && x.SeerrID.Valid {
@@ -993,6 +995,16 @@ func (p *Panel) request(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		dests = append(dests, d)
+	}
+	if fresh.Kind == "movie" {
+		saved, _ := waits(c, p.a.st.db, `WHERE w.tmdb=?`, fresh.TMDB)
+		lines, _ := p.a.askable(c, Vote{})
+		for _, x := range whoWaits(saved, lines) {
+			if !is[x.ID] {
+				is[x.ID] = true
+				dests = append(dests, dest{Person: x, Targets: targets(x), Why: "added by you", Later: true})
+			}
+		}
 	}
 	all, _ := p.a.st.People(`WHERE hidden=0 ORDER BY name COLLATE NOCASE`)
 	var others []Person

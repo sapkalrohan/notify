@@ -140,7 +140,10 @@ func (a *App) cycle(ctx context.Context) error {
 		log.Printf("first look finished: %d requests still open", len(still))
 		return nil
 	}
-	return a.announce(done, still)
+	if err := a.announce(done, still); err != nil {
+		return err
+	}
+	return a.tellWaiting(ctx, lib) // last, so that nobody hears twice
 }
 
 // addItems starts following requests we haven't seen before.

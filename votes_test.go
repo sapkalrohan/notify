@@ -27,6 +27,7 @@ type disk struct {
 	plays    []map[string]any
 	others   map[string][]map[string]any // what people other than nora played
 	changes  []string                    // everything that altered something, in order
+	more     []map[string]any            // other movies in Radarr that aren't here yet
 	putBody  map[string]any
 	refuse   string // the change that fails
 }
@@ -82,7 +83,10 @@ func (d *disk) serve(rw http.ResponseWriter, r *http.Request) bool {
 		}
 		return out(map[string]any{"Items": append(slices.Clone(d.plays), map[string]any{"Id": "never", "Type": "Movie", "UserData": map[string]any{}})})
 	case p == "/radarr/api/v3/movie" && q.Get("tmdbId") == "":
-		l := []any{map[string]any{"id": 1, "title": "Not here yet", "tmdbId": 77, "hasFile": false}}
+		l := []any{map[string]any{"id": 1, "title": "Not here yet", "tmdbId": 77, "hasFile": false, "monitored": true, "isAvailable": true}}
+		for _, m := range d.more {
+			l = append(l, m)
+		}
 		for t, f := range d.movie {
 			l = append(l, map[string]any{"id": t + 1000, "title": fmt.Sprint("Movie ", t), "tmdbId": t, "hasFile": true, "movieFile": file(t+5000, f, 0)})
 		}

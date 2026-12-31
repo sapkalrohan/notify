@@ -5,7 +5,7 @@ before something is deleted from the library.
 
 One Go program, one container, one SQLite file. It uses about 40 MB of memory. Everything is set up in its own admin panel.
 
-- **"It's ready" messages** to whoever requested a movie or a season, with a link that opens it in Jellyfin.
+- **"It's ready" messages** to whoever requested a movie or a season, and to anybody else you pick, with a link that opens it in Jellyfin.
 - **Delete votes:** "Do you still want St. Vincent? You watched it on 12 Apr 2026." People answer in a WhatsApp poll or on a private page.
 - **Vote pages** where everybody can see running votes and start one, without a new account: they are signed in through Jellyfin.
 - **Careful deleting** through Radarr, Sonarr and qBittorrent, only by hand, off until you switch it on.
@@ -23,7 +23,7 @@ screen on its own.
 ![Slideshow of the admin panel: requests, telling people about a movie, delete votes, messages, people and setup](docs/panel.gif)
 
 <details>
-<summary><b>All 19 screens of the panel</b></summary>
+<summary><b>All 20 screens of the panel</b></summary>
 
 <table>
 <tr>
@@ -31,38 +31,39 @@ screen on its own.
 <td width="50%" valign="top"><b>Notify now</b><br>Tell everybody that part of a season is there already.<br><br><a href="docs/panel/notify.png"><img src="docs/panel/notify.png" alt="Notify now"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><b>Tell people about a movie</b><br>Everything in Radarr, also what nobody requested.<br><br><a href="docs/panel/movies.png"><img src="docs/panel/movies.png" alt="Tell people about a movie"></a></td>
+<td width="50%" valign="top"><b>Tell people about a movie</b><br>Everything in Radarr, also what nobody requested or what isn't here yet.<br><br><a href="docs/panel/movies.png"><img src="docs/panel/movies.png" alt="Tell people about a movie"></a></td>
 <td width="50%" valign="top"><b>Pick who hears about it</b><br>One line per WhatsApp number, with who requested or watched it.<br><br><a href="docs/panel/tell.png"><img src="docs/panel/tell.png" alt="Pick who hears about it"></a></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><b>Tell them when it's here</b><br>The message waits for the movie, then goes out by itself.<br><br><a href="docs/panel/later.png"><img src="docs/panel/later.png" alt="Tell them when it's here"></a></td>
 <td width="50%" valign="top"><b>Delete votes</b><br>Ask before something is deleted. Nothing goes by itself.<br><br><a href="docs/panel/votes.png"><img src="docs/panel/votes.png" alt="Delete votes"></a></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><b>Start a vote</b><br>The biggest or longest unwatched titles first.<br><br><a href="docs/panel/pick.png"><img src="docs/panel/pick.png" alt="Start a vote"></a></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><b>Find a title</b><br>What you ticked stays ticked while you search.<br><br><a href="docs/panel/search.png"><img src="docs/panel/search.png" alt="Find a title"></a></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><b>Who to ask</b><br>Whoever requested or watched it is suggested.<br><br><a href="docs/panel/ask.png"><img src="docs/panel/ask.png" alt="Who to ask"></a></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><b>A running vote</b><br>Who wants to keep what, and who hasn't answered.<br><br><a href="docs/panel/vote.png"><img src="docs/panel/vote.png" alt="A running vote"></a></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><b>Send a reminder</b><br>To single numbers, also to those who answered.<br><br><a href="docs/panel/remind.png"><img src="docs/panel/remind.png" alt="Send a reminder"></a></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><b>Ask more people</b><br>Bring somebody else into a running vote.<br><br><a href="docs/panel/askmore.png"><img src="docs/panel/askmore.png" alt="Ask more people"></a></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><b>The result</b><br>One Keep saves a title. You decide about the rest.<br><br><a href="docs/panel/over.png"><img src="docs/panel/over.png" alt="The result"></a></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><b>See what deleting would do</b><br>Library, torrents and the space it really frees.<br><br><a href="docs/panel/delete.png"><img src="docs/panel/delete.png" alt="See what deleting would do"></a></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><b>Messages</b><br>Everything that went out, and whether it arrived.<br><br><a href="docs/panel/messages.png"><img src="docs/panel/messages.png" alt="Messages"></a></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><b>People</b><br>Filled from Jellyfin and Seerr. You add the numbers.<br><br><a href="docs/panel/people.png"><img src="docs/panel/people.png" alt="People"></a></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><b>Setup</b><br>Apps, WhatsApp and email, all in the panel.<br><br><a href="docs/panel/setup.png"><img src="docs/panel/setup.png" alt="Setup"></a></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><b>Options</b><br>How votes work, and the switch for real deleting.<br><br><a href="docs/panel/options.png"><img src="docs/panel/options.png" alt="Options"></a></td>
-<td width="50%" valign="top"><b>Message texts</b><br>Every message can be changed.<br><br><a href="docs/panel/texts.png"><img src="docs/panel/texts.png" alt="Message texts"></a></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><b>Message texts</b><br>Every message can be changed.<br><br><a href="docs/panel/texts.png"><img src="docs/panel/texts.png" alt="Message texts"></a></td>
 <td width="50%" valign="top"><b>Sign in</b><br>Only the admin, with the Jellyfin login.<br><br><a href="docs/panel/login.png"><img src="docs/panel/login.png" alt="Sign in"></a></td>
 </tr>
 </table>
@@ -134,9 +135,12 @@ Every 5 minutes it reads all requests from Seerr and looks at what is really the
 - The first check only takes stock. Whatever was already there is never announced.
 
 ## Telling people by hand
-- **A movie nobody asked for** (`tell.go`): Requests → "Tell people about a movie" lists the movies in Radarr that are in Jellyfin too, newest first. Pick one, tick who
+- **A movie** (`tell.go`): Requests → "Tell people about a movie" lists the movies in Radarr, newest first. Nobody needs to have requested it. Pick one, tick who
   should hear about it, change the text if you like, send. It is one line per number, nothing is ticked by itself, and each line says whether that person
   requested it, watched it or already got a message about it. Nothing changes in Seerr or Radarr, and nobody becomes a requester. For movies only.
+- **A movie that isn't here yet** (`later.go`): the same page, "Tell people when it's here". Who you ticked is saved together with the text, and the first check that
+  finds the movie in Jellyfin sends it, once. Until then you can change or cancel it under "Waiting for the movie". Whoever requested the movie gets a message anyway,
+  and nobody hears twice, also not somebody who requests it later.
 - **"Notify now"** on an open request: for a season that is only partly there. It goes to everyone on that request's page.
 
 ## How messages go out
@@ -210,6 +214,7 @@ People start delete votes and answer running ones there. The panel stays only fo
 | `rules.go` | when something is ready, and the message texts |
 | `watcher.go` | reads the apps and applies the rules |
 | `tell.go` | telling anybody about a movie by hand |
+| `later.go` | the messages that wait until a movie is here |
 | `outbox.go` | messages waiting to go out. `Sender` is all a new channel has to provide |
 | `wa.go`, `mail.go` | the two senders |
 | `shelf.go` | what is on disk: sizes, who requested and watched it, torrents |
