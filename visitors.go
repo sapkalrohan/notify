@@ -39,11 +39,11 @@ const (
 // ---- Getting in ----
 
 // Door keeps what is only needed for a moment: codes that pass somebody on from Jellyfin's address to this
-// one, and wrong tries.
+// one, and wrong tries. Sign-ins that don't work any more have their own list, so they can't get in the way of passwords.
 type Door struct {
-	mu      sync.Mutex
-	tickets map[string]ticket
-	fails   map[string][]time.Time
+	mu                 sync.Mutex
+	tickets            map[string]ticket
+	passwords, signIns Tries
 }
 
 type ticket struct {
@@ -75,38 +75,11 @@ func (d *Door) use(code string) (int64, bool) {
 	return t.person, ok && time.Now().Before(t.until)
 }
 
-const failWindow = 15 * time.Minute
-
-func (d *Door) failed(keys ...string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.fails == nil || len(d.fails) > 5000 {
-		d.fails = map[string][]time.Time{}
-	}
-	for _, k := range keys {
-		d.fails[k] = append(d.fails[k], time.Now())
-	}
-}
-
-func (d *Door) blocked(key string, most int) bool {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	var l []time.Time
-	for _, t := range d.fails[key] {
-		if time.Since(t) < failWindow {
-			l = append(l, t)
-		}
-	}
-	if len(l) == 0 {
-		delete(d.fails, key)
-	} else {
-		d.fails[key] = l
-	}
-	return len(l) >= most
-}
-
 func from(r *http.Request) string { // everything comes through Cloudflare, which names the visitor
 	if ip := net.ParseIP(r.Header.Get("Cf-Connecting-Ip")); ip != nil {
+		if ip.To4() == nil { // one home has a whole network of these
+			ip = ip.Mask(net.CIDRMask(64, 128))
+		}
 		return "ip " + ip.String()
 	}
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -162,16 +135,21 @@ var tokenShape = regexp.MustCompile(`^[0-9A-Za-z]{16,128}$`)
 func (a *App) passOn(w http.ResponseWriter, r *http.Request) {
 	b, _ := io.ReadAll(r.Body)
 	tok := string(b)
-	if !tokenShape.MatchString(tok) || a.door.blocked(from(r), 12) {
+	if !tokenShape.MatchString(tok) {
+		http.Error(w, "no", http.StatusForbidden)
+		return
+	}
+	takeBack, ok := a.door.signIns.begin(limit{from(r), 12})
+	if !ok {
 		http.Error(w, "no", http.StatusForbidden)
 		return
 	}
 	id, err := a.jellyfin().Who(r.Context(), tok)
+	var he httpError
+	if !errors.As(err, &he) || he.Code >= 500 {
+		takeBack()
+	}
 	if err != nil {
-		var he httpError
-		if errors.As(err, &he) && he.Code < 500 {
-			a.door.failed(from(r))
-		}
 		http.Error(w, "no", http.StatusForbidden)
 		return
 	}
@@ -267,19 +245,18 @@ func (a *App) signInPage(w http.ResponseWriter, r *http.Request) {
 func (a *App) signInHere(w http.ResponseWriter, r *http.Request) {
 	user, pass := strings.TrimSpace(r.FormValue("user")), r.FormValue("pass")
 	oops := func(code int, msg string) { a.page(w, code, "v-login", map[string]any{"Error": msg, "User": user}) }
-	name := "user " + strings.ToLower(user)
-	if a.door.blocked(name, 6) || a.door.blocked(from(r), 12) || a.door.blocked("all", 60) {
+	takeBack, ok := a.door.passwords.begin(limit{"user " + sameName(user), 6}, limit{from(r), 12}, limit{"all", 60})
+	if !ok {
 		oops(429, "Too many wrong tries. Wait 15 minutes.")
 		return
 	}
 	jf := a.jellyfin()
-	l, err := jf.Login(r.Context(), user, pass)
-	var he httpError
-	if errors.As(err, &he) && (he.Code == 401 || he.Code == 403 || he.Code == 400) {
-		a.door.failed(name, from(r), "all")
+	l, err := jf.Login(context.WithoutCancel(r.Context()), user, pass) // hanging up doesn't give the try back
+	if wrongPassword(err) {
 		oops(401, "That name or password isn't right.")
 		return
 	}
+	takeBack()
 	if err != nil {
 		oops(502, "Can't sign you in right now. Try again in a few minutes.")
 		return

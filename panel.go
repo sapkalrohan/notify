@@ -10,7 +10,6 @@ import (
 	"encoding/base64"
 	"encoding/csv"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"html/template"
 	"log"
@@ -35,7 +34,7 @@ type Panel struct {
 	tmpl  *template.Template
 	mu    sync.Mutex
 	flash []flashNote
-	fails []time.Time
+	tries Tries
 }
 
 type flashNote struct {
@@ -249,47 +248,33 @@ func (p *Panel) login(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(code)
 		p.render(w, "login", map[string]any{"User": p.a.cfg.AdminUser, "Error": msg})
 	}
-	p.mu.Lock()
-	recent := p.fails[:0]
-	for _, t := range p.fails {
-		if time.Since(t) < 15*time.Minute {
-			recent = append(recent, t)
-		}
-	}
-	p.fails = recent
-	blocked := len(recent) >= 4 // fewer than Jellyfin allows, so this page can't lock the account
-	p.mu.Unlock()
-	if blocked {
+	takeBack, ok := p.tries.begin(limit{"panel", 4}) // fewer than Jellyfin allows, so this page can't lock the account
+	if !ok {
 		oops(429, "Too many wrong tries. Wait 15 minutes.")
 		return
 	}
-	failed := func(msg string) {
-		p.mu.Lock()
-		p.fails = append(p.fails, time.Now())
-		p.mu.Unlock()
-		oops(401, msg)
-	}
 	if !strings.EqualFold(user, p.a.cfg.AdminUser) {
-		failed("Only " + p.a.cfg.AdminUser + " can open this panel.")
+		oops(401, "Only "+p.a.cfg.AdminUser+" can open this panel.")
 		return
 	}
 	jf := p.a.jellyfin()
-	l, err := jf.Login(r.Context(), user, pass)
-	var he httpError
-	if errors.As(err, &he) && (he.Code == 401 || he.Code == 403) {
-		failed("Jellyfin didn't accept that password.")
+	l, err := jf.Login(context.WithoutCancel(r.Context()), user, pass) // hanging up doesn't give the try back
+	if wrongPassword(err) {
+		oops(401, "Jellyfin didn't accept that password.")
 		return
 	}
 	if err != nil {
+		takeBack()
 		oops(502, "Can't sign you in right now: "+err.Error())
 		return
 	}
 	defer jf.Logout(context.WithoutCancel(r.Context()), l.AccessToken)
 	known := p.a.st.Get("jellyfin_admin_id")
 	if !l.User.Policy.IsAdministrator || (known != "" && known != l.User.ID) {
-		failed("That isn't the admin account.")
+		oops(401, "That isn't the admin account.")
 		return
 	}
+	takeBack()
 	if known == "" {
 		_ = p.a.st.Set("jellyfin_admin_id", l.User.ID)
 	}

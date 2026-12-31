@@ -176,6 +176,8 @@ People start delete votes and answer running ones there. The panel stays only fo
 - **Only the token is sent to Jellyfin** (`Jellyfin.Who`). With an app or device name in the header, Jellyfin renames the person's own device.
 - **Only with https:** whoever comes without it is sent to the same address with https before they see a page, and browsers remember that for `VOTE_URL` (HSTS).
   The server in front has to say how somebody came: `X-Forwarded-Proto`, or Cloudflare's `Cf-Visitor`.
+- **Wrong passwords** (`tries.go`): within 15 minutes 6 per name, 12 per address (an IPv6 network counts as one) and 60 for everybody together. The panel
+  allows 4. A try counts before Jellyfin is asked and is taken back if the password was right, so many at once don't get past the limit.
 - **Separate from the panel:** own cookie, own table (`visitors`). Neither sign-in opens the other side, and nothing public can delete.
 - **What somebody requested comes first** on every page, then what they were asked about, then the rest. Titles that can't be picked are folded away at the end.
 - **No names, anywhere.** A title says "2 others watched it recently" (90 days; any play counts, however short), a result says "1 keep, 2 can go".
@@ -215,6 +217,7 @@ People start delete votes and answer running ones there. The panel stays only fo
 | `polls.go` | the WhatsApp poll that goes with a vote message |
 | `remind.go` | "Remind" and "Ask more people" |
 | `visitors.go` | the vote pages for everybody, and how people get in |
+| `tries.go` | the limit on wrong passwords |
 | `sweeper.go` | the helper that removes second copies |
 | `remove.go` | everything that can delete. Every such call goes through `change()`, which refuses while deleting is off |
 | `panel.go`, `panel_votes.go`, `public.go`, `web/` | the pages |
